@@ -518,9 +518,12 @@ el('printCustomerList').addEventListener('click', previewOwnerCustomerList);
 
 function ownerTotals(data, day) {
   const totals = {sales:0, cash:0, card:0, eft:0, other:0, pending:0, ready:0, low:0};
+  const paymentCounts = {cash:0, card:0, eft:0, other:0};
   function payment(method, amount) {
     method = String(method||'').trim().toLowerCase();
-    totals[['cash','card','eft'].includes(method)?method:'other'] += amount;
+    const key = ['cash','card','eft'].includes(method) ? method : 'other';
+    totals[key] += amount;
+    if (amount > 0) paymentCounts[key]++;
   }
   for (const order of data.orders||[]) {
     if (order.collectionStatus==='ready') totals.ready++;
@@ -539,7 +542,7 @@ function ownerTotals(data, day) {
   }
   totals.low = (data.inventory||[]).filter(item=>Number(item.qty)<=Number(item.min)).length;
   const close = (data.cashUps||[]).find(item=>item.date===day);
-  return {totals,close};
+  return {totals,close,paymentCounts};
 }
 function addOwnerLine(parent, tag, value) {
   const element = document.createElement(tag);
@@ -553,9 +556,13 @@ function getShopPerformance(snapshots, branch, endDay, count) {
   if (!Number.isFinite(end)) return null;
   const days = Array.from({length:count*2}, (_,index) => {
     const date = new Date(end - (count*2-1-index)*86400000).toISOString().slice(0,10);
-    const figures = {date,sales:0,received:0};
+    const figures = {date,sales:0,received:0,payments:{cash:0,card:0,eft:0,other:0},counts:{cash:0,card:0,eft:0,other:0}};
     for (const shop of shops) {
-      const {totals} = ownerTotals(shop.data,date);
+      const {totals,paymentCounts} = ownerTotals(shop.data,date);
+      for (const method of Object.keys(figures.payments)) {
+        figures.payments[method] += totals[method];
+        figures.counts[method] += paymentCounts[method];
+      }
       figures.sales += totals.sales;
       figures.received += totals.cash + totals.card + totals.eft + totals.other;
     }
@@ -567,6 +574,82 @@ function getShopPerformance(snapshots, branch, endDay, count) {
   const outstanding = shops.reduce((sum,shop) => sum + (shop.data.orders || [])
     .reduce((balance,order) => balance + Math.max(0,ownerCents(order.due ?? (Number(order.total)-Number(order.paid || 0)))),0),0);
   return {current,total,previous,outstanding,shops};
+}
+
+function performanceTable(target, title, columns, rows, empty) {
+  addOwnerLine(target,'h4',title);
+  if (!rows.length) { addOwnerLine(target,'p',empty); return; }
+  const table = target.appendChild(document.createElement('table'));
+  table.style.cssText = 'width:100%;text-align:left';
+  const header = table.createTHead().insertRow();
+  for (const column of columns) addOwnerLine(header,'th',column);
+  const body = table.createTBody();
+  for (const values of rows) {
+    const row = body.insertRow();
+    for (const value of values) addOwnerLine(row,'td',value);
+  }
+}
+function drawPerformanceBreakdowns(target, shops, current, format) {
+  const methods = ['cash','eft','card','other'];
+  const number = new Intl.NumberFormat('en-ZA',{maximumFractionDigits:3});
+  const from = current[0].date;
+  const until = current.at(-1).date;
+  const inPeriod = date => {
+    const day = ownerDay(date);
+    return day >= from && day <= until;
+  };
+  const payments = methods.map(method => [
+    {cash:'Cash',eft:'EFT',card:'Card',other:'Other or unclassified'}[method],
+    number.format(current.reduce((sum,day)=>sum+day.counts[method],0)),
+    format(current.reduce((sum,day)=>sum+day.payments[method],0))
+  ]);
+  performanceTable(target,'Payments by method',['Method','Payments','Net received'],payments);
+  addOwnerLine(target,'p','Counts include each recorded payment or deposit. Adjustments are reflected in net received.');
+  const laundry = new Map();
+  const counter = new Map();
+  const stock = [];
+  function addSale(list,name,unit,qty,cents) {
+    qty = Number(qty);
+    if (!name || !Number.isFinite(qty) || qty <= 0) return;
+    const key = JSON.stringify([String(name).trim().toLowerCase(),unit]);
+    const item = list.get(key) || {name,unit,qty:0,cents:0};
+    item.qty += qty;
+    item.cents += cents;
+    list.set(key,item);
+  }
+  for (const shop of shops) {
+    for (const order of shop.data.orders || []) {
+      if (!inPeriod(order.date)) continue;
+      const lines = order.items?.length ? order.items : [order];
+      for (const line of lines) {
+        if (['Pickup','Delivery','Transport fee'].includes(line.service)) continue;
+        addSale(laundry,line.service,{weight:'kg',load:'loads',item:'items',fixed:'units'}[line.method] || 'units',line.qty,ownerCents(Number(line.qty)*Number(line.unitPrice)));
+      }
+    }
+    for (const sale of shop.data.posSales || []) {
+      if (!inPeriod(sale.date)) continue;
+      for (const line of sale.items || []) addSale(counter,line.name,'units',line.qty,ownerCents(Number(line.qty)*Number(line.price)));
+    }
+    for (const item of shop.data.inventory || []) {
+      const qty = Number(item.qty);
+      if (!Number.isFinite(qty)) continue;
+      stock.push({shop:shop.name,name:item.name,qty,unit:item.unit,low:qty<=Number(item.min),min:item.min});
+    }
+    for (const item of shop.data.cafeFixedServices || []) {
+      if (item.stock == null || !Number.isFinite(Number(item.stock))) continue;
+      stock.push({shop:shop.name,name:item.name,qty:Number(item.stock),unit:item.unit,low:Number(item.stock)<=0,min:null});
+    }
+  }
+  function topRows(list) {
+    return [...list.values()].sort((a,b)=>b.cents-a.cents || b.qty-a.qty || a.name.localeCompare(b.name)).slice(0,10)
+      .map(item=>[item.name,number.format(item.qty)+' '+item.unit,format(item.cents)]);
+  }
+  performanceTable(target,'Top laundry services',['Service','Quantity','Sales before discounts'],topRows(laundry),'No itemised laundry sales in this period.');
+  performanceTable(target,'Top counter sales',['Product or service','Quantity','Sales value'],topRows(counter),'No itemised counter sales in this period.');
+  stock.sort((a,b)=>Number(b.low)-Number(a.low)||a.shop.localeCompare(b.shop)||String(a.name).localeCompare(String(b.name)));
+  performanceTable(target,'Current stock availability',['Branch','Item','On hand','Reorder level','Status'],stock.map(item=>[
+    item.shop,item.name,number.format(item.qty)+' '+(item.unit || 'units'),item.min==null?'—':number.format(item.min),item.qty<=0?'Out of stock':item.low?'Low stock':'In stock'
+  ]),'No tracked stock for the selected shops.');
 }
 
 function drawShopPerformance() {
@@ -600,6 +683,7 @@ function drawShopPerformance() {
     addOwnerLine(row,'td',format(day.sales));
     addOwnerLine(row,'td',format(day.received));
   }
+  drawPerformanceBreakdowns(target,shops,current,format);
   addOwnerLine(target,'h4','Where to improve');
   if (outstanding) addOwnerLine(target,'p','Follow up on current outstanding balances of ' + format(outstanding) + '.');
   const low = shops.reduce((sum,shop)=>sum+ownerTotals(shop.data,ownerDate.value).totals.low,0);
