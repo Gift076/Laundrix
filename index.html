@@ -105,6 +105,9 @@
       </form>
       <div id="shopSetupReview" class="card" hidden>
         <h3 id="shopSetupSelection" tabindex="-1"></h3>
+        <p id="shopPackageInfo"></p>
+        <label id="shopPlanField">Laundry package <select id="shopPlan"><option>Starter · R249/month</option><option>Business · R449/month</option><option>Growth · R799/month</option><option>Multi-Branch · R1,499/month</option><option>Enterprise · R2,499/month</option></select></label>
+        <p id="shopPlanCompare"><a href="#pricing">Compare laundry packages</a></p>
         <p>Request a 15-day trial. Laundrix Sales will confirm availability and pricing before activation.</p>
         <a id="shopSetupRequest" class="button" href="mailto:sales@laundrix.co.za">Request trial by email</a>
       </div>
@@ -304,14 +307,26 @@
   const title = document.getElementById('shopSetupSelection');
   const request = document.getElementById('shopSetupRequest');
   const options = { laundry: 'Laundry', food: 'Food & Drinks', both: 'Laundry + Food & Drinks' };
+  const plan = document.getElementById('shopPlan');
+  const planField = document.getElementById('shopPlanField');
+  const compare = document.getElementById('shopPlanCompare');
+  const info = document.getElementById('shopPackageInfo');
   form.addEventListener('change', () => { review.hidden = true; });
+  plan.addEventListener('change', () => form.requestSubmit());
   form.addEventListener('submit', event => {
     event.preventDefault();
     const choice = options[new FormData(form).get('shopType')];
     if (!choice) return;
+    const type = new FormData(form).get('shopType');
     title.textContent = choice;
+    planField.hidden = compare.hidden = type === 'food';
+    info.textContent = type === 'food'
+      ? 'Standalone Food & Drinks package. Photo menu, till, receipts, stock and cash-up. Ask Sales for pricing.'
+      : type === 'both' ? 'Choose a laundry package. Sales will quote the Food & Drinks add-on per branch.'
+      : 'Choose the package for your laundry business.';
+    const packageRequest = type === 'food' ? 'Standalone Food & Drinks' : plan.value + (type === 'both' ? ' with Food & Drinks add-on' : '');
     const subject = encodeURIComponent('Laundrix trial request: ' + choice);
-    const body = encodeURIComponent('Hi Laundrix Sales,\n\nI would like to request a 15-day trial for ' + choice + '.\n\nShop name: \nBranch location: \n\nPlease confirm availability and pricing.');
+    const body = encodeURIComponent('Hi Laundrix Sales,\n\nI would like to request a 15-day trial for ' + choice + '.\nPackage: ' + packageRequest + '\n\nShop name: \nBranch location: \n\nPlease confirm availability and pricing.');
     request.href = 'mailto:sales@laundrix.co.za?subject=' + subject + '&body=' + body;
     review.hidden = false;
     title.focus();
