@@ -76,13 +76,13 @@
   .terminal-options figure{margin:0;padding:8px;text-align:center;background:#24211b;border-radius:10px}
   .terminal-options img{aspect-ratio:1;object-fit:contain}
   .terminal-options figcaption{font-size:.9rem;padding:4px 0 8px}
-</style>
+.shop-options{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.shop-options legend{margin-bottom:12px}.shop-options label{cursor:pointer}.shop-options span{display:block;margin-top:8px}.shop-options label:has(input:checked){outline:2px solid #e7bd66}#shopSetupReview{margin-top:16px}#shopSetupReview[hidden]{display:none}</style>
 </head>
 <body id="top">
-  <header><div class="wrap"><a class="brand" href="#top" aria-label="Laundrix home">Laund<span>rix</span></a><nav aria-label="Main navigation"><a href="#demo">Try the demo</a><a href="#features">Features</a><a href="#devices">Devices</a><a href="#hardware">Buy hardware</a><a href="#pricing">Pricing</a><a href="#ask">Ask Laundrix</a><a href="/staff-workspace.html?view=owner">Owner login</a><a href="/staff-workspace.html">Staff login</a></nav></div></header>
+  <header><div class="wrap"><a class="brand" href="#top" aria-label="Laundrix home">Laund<span>rix</span></a><nav aria-label="Main navigation"><a href="#shop-setup">Request a trial</a><a href="#demo">Try the demo</a><a href="#features">Features</a><a href="#devices">Devices</a><a href="#hardware">Buy hardware</a><a href="#pricing">Pricing</a><a href="#ask">Ask Laundrix</a><a href="/staff-workspace.html?view=owner">Owner login</a><a href="/staff-workspace.html">Staff login</a></nav></div></header>
   <main class="wrap">
     <section class="hero" aria-labelledby="hero-title">
-      <div><p class="tagline">Smart Laundry. Smarter Business.</p><h1 id="hero-title">Run your laundromat. Check your shop from your phone.</h1><p>Take orders, track deposits and cash up at the end of the day. With Owner View, you can check how your shop is doing even when you’re away.</p><a class="button" href="#demo">Try the demo</a> <a class="watch-link" href="#pricing">Compare plans</a> <a class="watch-link" href="#explainer">Watch the explainer</a></div>
+      <div><p class="tagline">Smart Laundry. Smarter Business.</p><h1 id="hero-title">Run your laundromat. Check your shop from your phone.</h1><p>Take orders, track deposits and cash up at the end of the day. With Owner View, you can check how your shop is doing even when you’re away.</p><a class="button" href="#demo">Try the demo</a> <a class="watch-link" href="#shop-setup">Request a trial</a> <a class="watch-link" href="#pricing">Compare plans</a> <a class="watch-link" href="#explainer">Watch the explainer</a></div>
       <aside class="workflow owner-preview" aria-labelledby="owner-preview-title">
   <div class="preview-heading"><div><h2 id="owner-preview-title">Owner View</h2><span>Alexandra shop</span></div><small>Sample data</small></div>
   <dl class="preview-metrics"><div><dt>Payments received</dt><dd id="demo-owner-paid">R2,100.00</dd></div>
@@ -90,6 +90,24 @@
   <div class="preview-cash"><span>Closing cash-up</span><strong id="demo-owner-close">Waiting for closing count</strong></div>
   <p>Today’s figures on your phone</p>
 </aside>
+    </section>
+    <section id="shop-setup" class="section" aria-labelledby="shop-setup-title">
+      <h2 id="shop-setup-title">What does this shop sell?</h2>
+      <p>Choose the setup you want to try for this branch.</p>
+      <form id="shopSetupForm">
+        <fieldset class="shop-options">
+          <legend>Choose your shop setup</legend>
+          <label class="card"><strong><input type="radio" name="shopType" value="laundry" required> Laundry</strong><span>Take laundry orders and track customers, deposits and collections.</span></label>
+          <label class="card"><strong><input type="radio" name="shopType" value="food" required> Food &amp; Drinks</strong><span>Sell from a photo menu, track stock and cash up at the end of the day.</span></label>
+          <label class="card"><strong><input type="radio" name="shopType" value="both" required> Laundry + Food &amp; Drinks</strong><span>Use both sets of tools at the same branch.</span></label>
+        </fieldset>
+        <button class="button" type="submit">Continue</button>
+      </form>
+      <div id="shopSetupReview" class="card" hidden>
+        <h3 id="shopSetupSelection" tabindex="-1"></h3>
+        <p>Request a 15-day trial. Laundrix Sales will confirm availability and pricing before activation.</p>
+        <a id="shopSetupRequest" class="button" href="mailto:sales@laundrix.co.za">Request trial by email</a>
+      </div>
     </section>
     <section id="demo" class="section" aria-labelledby="demo-title">
       <h2 id="demo-title">Try a day at the counter</h2>
@@ -278,6 +296,27 @@
     }
     panel.hidden = false;
   }
+</script>
+<script>
+(() => {
+  const form = document.getElementById('shopSetupForm');
+  const review = document.getElementById('shopSetupReview');
+  const title = document.getElementById('shopSetupSelection');
+  const request = document.getElementById('shopSetupRequest');
+  const options = { laundry: 'Laundry', food: 'Food & Drinks', both: 'Laundry + Food & Drinks' };
+  form.addEventListener('change', () => { review.hidden = true; });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const choice = options[new FormData(form).get('shopType')];
+    if (!choice) return;
+    title.textContent = choice;
+    const subject = encodeURIComponent('Laundrix trial request: ' + choice);
+    const body = encodeURIComponent('Hi Laundrix Sales,\n\nI would like to request a 15-day trial for ' + choice + '.\n\nShop name: \nBranch location: \n\nPlease confirm availability and pricing.');
+    request.href = 'mailto:sales@laundrix.co.za?subject=' + subject + '&body=' + body;
+    review.hidden = false;
+    title.focus();
+  });
+})();
 </script>
 </body>
 </html>
