@@ -108,6 +108,16 @@
 </details>
 </div><details id="ownerEmployees"><summary>Employee access</summary>
 <p>Manage employee access for one shop at a time.</p>
+<details id="staffRegistrationHelp" style="margin:12px 0">
+<summary>How to register staff</summary>
+<ol>
+  <li>Choose the employee’s shop. Open <strong>Register staff in person</strong>, enter their first name, surname and email, then select <strong>Generate setup code</strong>.</li>
+  <li>Give the code to the employee in person. It can be used once and expires after 24 hours. If it expires before use, generate a new one.</li>
+  <li>Ask the employee to open <a href="staff-workspace.html">Staff sign-in</a> and expand <strong>Set up a staff login</strong>. If they are new to Laundrix, they enter their email, choose a password of at least 12 characters, select <strong>Create staff login</strong> and verify their email. They then return to Staff sign-in and sign in with the same email, password and setup code.</li>
+  <li>In <strong>New employee registrations</strong> on Owner View, check who registered the employee and whether their status is <strong>Awaiting setup</strong> or <strong>Setup complete</strong>.</li>
+</ol>
+<p>If the employee already has a verified Laundrix login, you can use <strong>Add Employee</strong> below to assign them directly. Managers can register staff for their assigned shop. Owners can also use <strong>Add Employee</strong> to assign an existing verified login as a manager.</p>
+</details>
 <label>Employee shop <select id="employeeShop"></select></label><button id="employeeReload" type="button">Refresh employees</button>
 <form id="employeeAddForm">
 <p>Use the email of an existing, verified Laundrix login.</p>
