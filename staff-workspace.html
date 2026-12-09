@@ -577,7 +577,7 @@ function getShopPerformance(snapshots, branch, endDay, count) {
 }
 
 function performanceTable(target, title, columns, rows, empty) {
-  addOwnerLine(target,'h4',title);
+  if (title) addOwnerLine(target,'h4',title);
   if (!rows.length) { addOwnerLine(target,'p',empty); return; }
   const table = target.appendChild(document.createElement('table'));
   table.style.cssText = 'width:100%;text-align:left';
@@ -589,7 +589,7 @@ function performanceTable(target, title, columns, rows, empty) {
     for (const value of values) addOwnerLine(row,'td',value);
   }
 }
-function drawPerformanceBreakdowns(target, shops, current, format) {
+function drawPerformanceBreakdowns(target, shops, current, format, stockOpen) {
   const methods = ['cash','eft','card','other'];
   const number = new Intl.NumberFormat('en-ZA',{maximumFractionDigits:3});
   const from = current[0].date;
@@ -603,7 +603,11 @@ function drawPerformanceBreakdowns(target, shops, current, format) {
     number.format(current.reduce((sum,day)=>sum+day.counts[method],0)),
     format(current.reduce((sum,day)=>sum+day.payments[method],0))
   ]);
-  performanceTable(target,'Payments by method',['Method','Payments','Net received'],payments);
+  const paymentDates = new Intl.DateTimeFormat('en-ZA',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const formatDate = date => paymentDates.format(new Date(date+'T00:00:00Z'));
+  addOwnerLine(target,'h4','Payments by method');
+  addOwnerLine(target,'p','From '+formatDate(from)+' to '+formatDate(until)+' (inclusive)');
+  performanceTable(target,null,['Method','Payments','Net received'],payments);
   addOwnerLine(target,'p','Counts include each recorded payment or deposit. Adjustments are reflected in net received.');
   const laundry = new Map();
   const counter = new Map();
@@ -647,13 +651,19 @@ function drawPerformanceBreakdowns(target, shops, current, format) {
   performanceTable(target,'Top laundry services',['Service','Quantity','Sales before discounts'],topRows(laundry),'No itemised laundry sales in this period.');
   performanceTable(target,'Top counter sales',['Product or service','Quantity','Sales value'],topRows(counter),'No itemised counter sales in this period.');
   stock.sort((a,b)=>Number(b.low)-Number(a.low)||a.shop.localeCompare(b.shop)||String(a.name).localeCompare(String(b.name)));
-  performanceTable(target,'Current stock availability',['Branch','Item','On hand','Reorder level','Status'],stock.map(item=>[
+  const stockDetails = target.appendChild(document.createElement('details'));
+  stockDetails.id = 'ownerStockDetails';
+  stockDetails.open = stockOpen;
+  const stockSummary = addOwnerLine(stockDetails,'summary','Current stock availability');
+  stockSummary.style.cssText = 'cursor:pointer;font-weight:700;margin:1em 0';
+  performanceTable(stockDetails,null,['Branch','Item','On hand','Reorder level','Status'],stock.map(item=>[
     item.shop,item.name,number.format(item.qty)+' '+(item.unit || 'units'),item.min==null?'—':number.format(item.min),item.qty<=0?'Out of stock':item.low?'Low stock':'In stock'
   ]),'No tracked stock for the selected shops.');
 }
 
 function drawShopPerformance() {
   const target = el('performanceResult');
+  const stockOpen = target.querySelector('#ownerStockDetails')?.open ?? false;
   target.replaceChildren();
   const selected = getShopPerformance(ownerSnapshots,ownerShop.value,ownerDate.value,Number(el('performanceDays').value));
   el('printPerformance').disabled = !selected;
@@ -683,7 +693,7 @@ function drawShopPerformance() {
     addOwnerLine(row,'td',format(day.sales));
     addOwnerLine(row,'td',format(day.received));
   }
-  drawPerformanceBreakdowns(target,shops,current,format);
+  drawPerformanceBreakdowns(target,shops,current,format,stockOpen);
   addOwnerLine(target,'h4','Where to improve');
   if (outstanding) addOwnerLine(target,'p','Follow up on current outstanding balances of ' + format(outstanding) + '.');
   const low = shops.reduce((sum,shop)=>sum+ownerTotals(shop.data,ownerDate.value).totals.low,0);
@@ -694,7 +704,10 @@ function drawShopPerformance() {
 el('performanceDays').addEventListener('change',drawShopPerformance);
 el('printPerformance').addEventListener('click', () => {
   if (ownerView.hidden || el('printPerformance').disabled) return;
-  displayDocumentPreview({title:'Shop performance report', markup:'<style>body{font:14px system-ui;color:#18212f;margin:24px}table{border-collapse:collapse}th,td{padding:5px;border-bottom:1px solid #ccc}thead{display:table-header-group}tr{break-inside:avoid}</style><h1>Shop performance report</h1>'+el('performanceResult').innerHTML});
+  const report = el('performanceResult').cloneNode(true);
+  const stockDetails = report.querySelector('#ownerStockDetails');
+  if (stockDetails) stockDetails.open = true;
+  displayDocumentPreview({title:'Shop performance report', markup:'<style>body{font:14px system-ui;color:#18212f;margin:24px}table{border-collapse:collapse}th,td{padding:5px;border-bottom:1px solid #ccc}thead{display:table-header-group}tr{break-inside:avoid}</style><h1>Shop performance report</h1>'+report.innerHTML});
 });
 const ownerOrderButtons = {uncollected:el('ownerUncollected'),unpaid:el('ownerUnpaid')};
 let ownerOrderFilter = '';
