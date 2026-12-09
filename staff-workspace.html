@@ -76,7 +76,7 @@
 <button id="saveReset">Change password</button>
 </form>
 <main id="ownerView" hidden>
-<h1>Owner View</h1><label>Shop <select id="ownerShop"></select></label>
+<h1>Owner View</h1><div id="ownerReporting"><label>Shop <select id="ownerShop"></select></label>
 <label>Business date <input id="ownerDate" type="date"></label>
 <button id="ownerRefresh" type="button">Refresh</button>
 <p id="ownerSync" role="status"></p>
@@ -100,9 +100,16 @@
 <button id="printCustomerList" type="button">Preview customer list</button>
 <p id="customerListStatus" role="status"></p>
 </details>
-<details id="ownerEmployees"><summary>Employee access</summary>
+</div><details id="ownerEmployees"><summary>Employee access</summary>
 <p>Manage employee access for one shop at a time.</p>
 <label>Employee shop <select id="employeeShop"></select></label><button id="employeeReload" type="button">Refresh employees</button>
+<form id="employeeAddForm">
+<p>Use the email of an existing, verified Laundrix login.</p>
+<label>Employee email <input name="employeeEmail" type="email" required></label>
+<label>Role <select name="employeeRole"><option value="staff">Staff</option><option value="manager">Manager</option></select></label>
+<button type="submit" id="employeeAdd" disabled>Add Employee</button>
+<p id="employeeAddStatus" role="status"></p>
+</form>
 <p id="employeeStatus" role="status"></p><ul id="employeeList"></ul>
 </details><dialog id="employeeConfirm" aria-labelledby="employeeConfirmTitle">
 <h2 id="employeeConfirmTitle">Deactivate shop access</h2><p id="employeeConfirmText"></p>
@@ -819,10 +826,13 @@ async function refreshOwner() {
   }
 }
 async function openOwner(businesses,userId) {
-  const memberships=await api('/rest/v1/business_members?select=business_id,staff_role&user_id=eq.'+encodeURIComponent(userId)+'&staff_role=eq.owner');
-  const allowed=new Set(memberships.map(item=>item.business_id));
+  const memberships=await api('/rest/v1/business_members?select=business_id,staff_role&user_id=eq.'+encodeURIComponent(userId)+'&staff_role=in.(owner,manager)&deactivated_at=is.null');
+  managedEmployeeShops = new Map(memberships.map(item => [item.business_id,item.staff_role]));
+  const allowed=new Set(memberships.filter(item=>item.staff_role==='owner').map(item=>item.business_id));
   ownerShops=businesses.filter(shop=>allowed.has(shop.id));
-  if(!ownerShops.length)throw new Error('Owner access required');
+  const managedShops = businesses.filter(shop => managedEmployeeShops.has(shop.id));
+  if (!managedShops.length) throw new Error('Shop owner or manager access required');
+  el('ownerReporting').hidden = !ownerShops.length;
   ownerShop.replaceChildren(new Option('All shops',''),...ownerShops.map(shop=>new Option(shop.name,shop.id)));
   ownerDate.value=ownerDay(new Date());
   el('ownerCustomers').open=false;
@@ -830,16 +840,18 @@ async function openOwner(businesses,userId) {
   el('customerListFilter').value='all';
   el('customerListPhones').checked=false;
   el('customerListStatus').textContent='';
-  employeeShop.replaceChildren(new Option('Choose a shop',''),...ownerShops.map(shop=>new Option(shop.name,shop.id)));
-  employeePanel.open=false;
-  employeeStatus.textContent='Choose a shop.';
+  employeeShop.replaceChildren(new Option('Choose a shop',''),...managedShops.map(shop=>new Option(shop.name,shop.id)));
+  if (managedShops.length === 1) employeeShop.value = managedShops[0].id;
+  employeePanel.open = !ownerShops.length;
+  employeeAddForm.reset();
+  updateEmployeeAddControls();
   login.hidden=true;
   signOut.hidden=false;
   ownerView.hidden=false;
   sessionSettings.hidden=false;
   resetIdleTimer();
   status('');
-  await refreshOwner();
+  if (ownerShops.length) await refreshOwner();
 }
 ownerShop.addEventListener('change',drawOwner);
 ownerDate.addEventListener('change',drawOwner);
@@ -957,6 +969,47 @@ const employeeShop = el('employeeShop');
 const employeeStatus = el('employeeStatus');
 const employeeList = el('employeeList');
 const employeeConfirm = el('employeeConfirm');
+let managedEmployeeShops = new Map();
+let employeeAddPending = false;
+const employeeAddForm = el('employeeAddForm');
+const employeeAddButton = el('employeeAdd');
+const employeeAddStatus = el('employeeAddStatus');
+function updateEmployeeAddControls() {
+  const role = managedEmployeeShops.get(employeeShop.value);
+  employeeAddForm.elements.employeeRole.options[1].disabled = role !== 'owner';
+  if (role !== 'owner') employeeAddForm.elements.employeeRole.value = 'staff';
+  employeeAddButton.disabled = !role || employeeAddPending;
+  el('employeeReload').hidden = role !== 'owner';
+  employeeAddStatus.textContent = '';
+  void listEmployees();
+}
+employeeAddForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const shop = employeeShop.value;
+  const actor = signedInUserId;
+  if (locked || ownerView.hidden || !managedEmployeeShops.has(shop) || employeeAddPending) return;
+  employeeAddButton.disabled = employeeAddPending = true;
+  try {
+    const added = await api('/rest/v1/rpc/owner_add_shop_employee',{method:'POST',body:{
+      shop_id:shop, employee_email:employeeAddForm.elements.employeeEmail.value.trim(),
+      role_name:employeeAddForm.elements.employeeRole.value
+    }});
+    if (signedInUserId !== actor || employeeShop.value !== shop || locked) return;
+    employeeAddStatus.textContent = added ? 'Employee added to this shop.' : 'Check that this email has a verified Laundrix login and is not already assigned here.';
+    if (added) {
+      employeeAddForm.elements.employeeEmail.value = '';
+      await listEmployees();
+    }
+  } catch (error) {
+    if (signedInUserId === actor && employeeShop.value === shop && !locked) {
+      employeeAddStatus.textContent = /schema cache|could not find the function/i.test(error.message)
+        ? 'Employee setup in Supabase is still pending.' : 'Could not add the employee. Check shop access and try again.';
+    }
+  } finally {
+    employeeAddPending = false;
+    employeeAddButton.disabled = !managedEmployeeShops.has(employeeShop.value);
+  }
+});
 let employeeSelection;
 let employeeLoad = 0;
 
@@ -968,6 +1021,7 @@ async function listEmployees() {
     employeeStatus.textContent = 'Choose a shop.';
     return;
   }
+  if (managedEmployeeShops.get(shop) !== 'owner') { employeeStatus.textContent = ''; return; }
   employeeStatus.textContent = 'Loading employees…';
   try {
     const rows = await api('/rest/v1/rpc/owner_list_shop_employees', {method:'POST', body:{shop_id:shop}});
@@ -995,7 +1049,7 @@ async function listEmployees() {
   }
 }
 
-employeeShop.addEventListener('change',listEmployees);
+employeeShop.addEventListener('change',updateEmployeeAddControls);
 el('employeeReload').addEventListener('click',listEmployees);
 el('confirmDeactivate').addEventListener('click', async event => {
   if (!employeeSelection) return;
