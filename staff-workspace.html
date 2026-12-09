@@ -39,7 +39,12 @@
 <button id="saveIdleSeconds" value="save">Save</button><button value="cancel">Cancel</button>
 </form></dialog>
 <p id="status" role="status"></p>
-<form id="login"><h1>Staff sign-in</h1><label>Email<input type="email" name="email" autocomplete="username" required=""></label><label>Password<input type="password" name="password" autocomplete="current-password" required=""></label><button>Sign in</button><button type="button" id="forgotPassword">Forgot password?</button><a id="workspaceMode" href="?view=owner">Owner sign-in</a></form>
+<form id="login"><h1>Staff sign-in</h1><label>Email<input type="email" name="email" autocomplete="username" required=""></label><label>Password<input type="password" name="password" autocomplete="current-password" required=""></label><button>Sign in</button>
+<details id="staffSetup"><summary>Set up a staff login</summary>
+<label>Setup code <input name="setupCode" autocomplete="off" spellcheck="false" maxlength="32"></label>
+<p>Enter the code from your manager. If you already have a verified login, choose Sign in. Otherwise, create a password, verify your email, then return here and sign in with the code.</p>
+<button type="button" id="createStaffLogin">Create staff login</button></details>
+<button type="button" id="forgotPassword">Forgot password?</button><a id="workspaceMode" href="?view=owner">Owner sign-in</a></form>
 <aside id="ownerInstall" hidden>
 <button type="button" id="ownerInstallButton" hidden>Install Laundrix Owner</button>
 <details><summary>How to put Laundrix on your phone</summary>
@@ -81,6 +86,7 @@
 <button id="ownerRefresh" type="button">Refresh</button>
 <p id="ownerSync" role="status"></p>
 <p>Orders and stock show their current status. Payments and cash-up use the selected date.</p>
+<section id="staffNotices" hidden><h2>New employee registrations</h2><ul id="staffNoticeList"></ul></section>
 <div id="ownerResults"></div>
 <section aria-label="Outstanding laundry and payments">
 <button id="ownerUncollected" type="button" aria-expanded="false" aria-controls="ownerOrderList">Uncollected laundry</button>
@@ -110,6 +116,14 @@
 <button type="submit" id="employeeAdd" disabled>Add Employee</button>
 <p id="employeeAddStatus" role="status"></p>
 </form>
+<details id="staffRegistration"><summary>Register staff in person</summary>
+<form id="staffRegistrationForm" style="margin:0;padding:12px 0;max-width:none">
+<label>First name <input name="firstName" maxlength="80" required></label>
+<label>Surname <input name="lastName" maxlength="80" required></label>
+<label>Email <input name="email" type="email" maxlength="254" required></label>
+<button id="registerStaff" type="submit">Generate setup code</button>
+<p id="registrationResult" role="status"></p>
+</form></details>
 <p id="employeeStatus" role="status"></p><ul id="employeeList"></ul>
 </details><dialog id="employeeConfirm" aria-labelledby="employeeConfirmTitle">
 <h2 id="employeeConfirmTitle">Deactivate shop access</h2><p id="employeeConfirmText"></p>
@@ -851,7 +865,8 @@ async function openOwner(businesses,userId) {
   sessionSettings.hidden=false;
   resetIdleTimer();
   status('');
-  if (ownerShops.length) await refreshOwner();
+  el('staffNotices').hidden = true;
+  if (ownerShops.length) await Promise.all([refreshOwner(),refreshStaffNotices()]);
 }
 ownerShop.addEventListener('change',drawOwner);
 ownerDate.addEventListener('change',drawOwner);
@@ -882,9 +897,27 @@ if(ownerMode){
   el('workspaceMode').href='staff-workspace.html';
 }
 
+el('staffSetup').hidden = ownerMode;
+el('createStaffLogin').addEventListener('click', async event => {
+  if (locked || ownerMode || !login.reportValidity()) return;
+  const {email,password,setupCode} = login.elements;
+  if (!/^[a-f0-9]{32}$/i.test(setupCode.value.trim())) return status('Enter the setup code from your manager.');
+  if (password.value.length < 12) return status('Use a password with at least 12 characters.');
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await api('/auth/v1/signup',{method:'POST',body:{email:email.value.trim(),password:password.value}});
+    password.value = '';
+    status('Check your email to verify the login. Then return here and sign in with your setup code. If you already have a login, use Sign in.');
+  } catch {
+    status('Could not create the login. If you already have an account, sign in with your setup code.');
+  } finally { button.disabled = false; }
+});
 login.addEventListener('submit', async event => {
   event.preventDefault();
-  const fields = Object.fromEntries(new FormData(login));
+  const {email,password,setupCode} = Object.fromEntries(new FormData(login));
+  const code = !ownerMode && !locked && el('staffSetup').open ? setupCode.trim().toLowerCase() : '';
+  const fields = {email,password};
   login.reset();
   login.querySelector('button').disabled = true;
   try {
@@ -912,6 +945,11 @@ login.addEventListener('submit', async event => {
     accessToken = session.access_token;
     signedInUserId = session.user.id;
     signedInStaff = session.user.email || signedInUserId;
+    if (code) {
+      const claimed = await api('/rest/v1/rpc/claim_shop_staff',{method:'POST',body:{setup_code:code}});
+      if (!claimed) throw new Error('Invalid staff setup code');
+      el('staffSetup').open = false;
+    }
     const businesses = await api('/rest/v1/businesses?select=id,name&order=name.asc');
     if(ownerMode)return await openOwner(businesses,session.user.id);
     const roles = await api('/rest/v1/business_members?select=business_id,staff_role&user_id=eq.' + encodeURIComponent(signedInUserId)).catch(() => []);
@@ -932,6 +970,7 @@ login.addEventListener('submit', async event => {
     if (locked) {status('Sign in failed. Check your connection, email and password.'); return;}
     signedInUserId = undefined;
     accessToken = '';
+    if (error.message === 'Invalid staff setup code') { status('The setup code is invalid, expired, or belongs to a different email.'); return; }
     status(error.message === 'Owner access required' ? 'This login has no owner access.' : error.code === 400 ? 'Sign-in failed. Check your email and password.' : 'Could not open your Laundrix workspace. Check your connection or staff assignment.');
   } finally {
     login.querySelector('button').disabled = false;
@@ -981,6 +1020,9 @@ function updateEmployeeAddControls() {
   employeeAddButton.disabled = !role || employeeAddPending;
   el('employeeReload').hidden = role !== 'owner';
   employeeAddStatus.textContent = '';
+  registrationResult.textContent = '';
+  staffRegistrationForm.reset();
+  el('staffRegistration').hidden = !role;
   void listEmployees();
 }
 employeeAddForm.addEventListener('submit', async event => {
@@ -1010,6 +1052,45 @@ employeeAddForm.addEventListener('submit', async event => {
     employeeAddButton.disabled = !managedEmployeeShops.has(employeeShop.value);
   }
 });
+const staffRegistrationForm = el('staffRegistrationForm');
+const registrationResult = el('registrationResult');
+staffRegistrationForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const shop = employeeShop.value;
+  const actor = signedInUserId;
+  if (!managedEmployeeShops.has(shop) || locked || ownerView.hidden) return;
+  const fields = staffRegistrationForm.elements;
+  const button = el('registerStaff');
+  button.disabled = true;
+  registrationResult.textContent = '';
+  try {
+    const code = await api('/rest/v1/rpc/register_shop_staff',{method:'POST',body:{
+      shop_id:shop,given_name:fields.firstName.value.trim(),family_name:fields.lastName.value.trim(),email:fields.email.value.trim()
+    }});
+    if (signedInUserId !== actor || employeeShop.value !== shop || locked) return;
+    staffRegistrationForm.reset();
+    registrationResult.textContent = 'Give this setup code to the employee in person. It expires in 24 hours: ' + code;
+    void refreshStaffNotices();
+  } catch {
+    if (signedInUserId === actor && employeeShop.value === shop) registrationResult.textContent = 'Could not register staff. Check the details and try again.';
+  } finally { button.disabled = false; }
+});
+async function refreshStaffNotices() {
+  const actor = signedInUserId;
+  if (!actor || locked || !ownerShops.length) return;
+  try {
+    const notices = await api('/rest/v1/rpc/owner_staff_registration_notices',{method:'POST',body:{}});
+    if (signedInUserId !== actor || locked) return;
+    const list = el('staffNoticeList');
+    list.replaceChildren();
+    for (const notice of notices) {
+      const date = new Date(notice.registered_at).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'});
+      addOwnerLine(list,'li',notice.employee_name+' · '+notice.shop_name+' · Registered by '+notice.registered_by_email+' · '+date+' · '+notice.registration_status);
+    }
+    el('staffNotices').hidden = !notices.length;
+  } catch { /* Keep the last successful notice list. */ }
+}
+setInterval(refreshStaffNotices,60000);
 let employeeSelection;
 let employeeLoad = 0;
 
