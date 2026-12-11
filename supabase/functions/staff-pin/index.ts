@@ -7,7 +7,7 @@ const auth = { persistSession: false, autoRefreshToken: false, detectSessionInUr
 const db = createClient(url, serviceKey, { auth });
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const allowedOrigins = new Set(['https://laundrix.co.za', 'https://www.laundrix.co.za']);
-const management = new Set(['approve_till', 'revoke_till', 'list_tills', 'enroll', 'reset', 'history']);
+const management = new Set(['approve_till', 'revoke_till', 'list_tills', 'enroll', 'reset', 'history', 'register_staff', 'registration_notices']);
 const tillActions = new Set(['employees', 'verify', 'redeem']);
 
 async function fingerprint(shop: string, employee: string, pin: string) {
@@ -47,6 +47,19 @@ Deno.serve(async request => {
         || (operation === 'enroll' && !validPin)
         || (operation === 'approve_till' && (typeof label !== 'string' || label.trim().length < 1 || label.trim().length > 80))) {
         return send(400, { error: 'Check the staff PIN details.' });
+      }
+      if (operation === 'register_staff' || operation === 'registration_notices') {
+        const { firstName, lastName } = input;
+        if (operation === 'register_staff' && ![firstName,lastName].every(name =>
+          typeof name === 'string' && name.trim().length > 0 && name.trim().length <= 80)) {
+          return send(400, { error: 'Enter the employee’s first name and surname.' });
+        }
+        const result = operation === 'register_staff'
+          ? await db.rpc('laundrix_pin_register_staff', { actor:user.id, shop, given_name:firstName.trim(), family_name:lastName.trim() })
+          : await db.rpc('laundrix_pin_registration_notices', { actor:user.id, shop });
+        return result.error
+          ? send(result.error.code === '42501' ? 403 : 409, { error: 'Could not complete the staff registration request.' })
+          : send(200, result.data);
       }
       const { data, error } = await db.rpc('laundrix_pin_manage', {
         actor_id: user.id, shop, operation,
