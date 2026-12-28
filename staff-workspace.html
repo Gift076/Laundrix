@@ -103,7 +103,9 @@
 </section>
 </div><section aria-labelledby="shopPerformanceHeading" data-owner-panel="reports" hidden>
 <h2 id="shopPerformanceHeading">Shop performance</h2>
-<label>Period <select id="performanceDays"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+<label>Period <select id="performanceDays"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">Choose a month</option><option value="custom">Custom date range</option></select></label>
+<span id="performanceMonthFields" hidden><label>Report month <input id="performanceMonth" type="month"></label></span>
+<span id="performanceRangeFields" hidden><label>From <input id="performanceFrom" type="date"></label><label>To <input id="performanceTo" type="date"></label></span>
 <button type="button" id="printPerformance" disabled>Print performance report</button>
 <div id="performanceResult"></div>
 </section>
@@ -749,11 +751,47 @@ function drawOrderAttribution(target, shops, current, format) {
     .map(({shop,order,discount,actor})=>[time.format(new Date(discount.date)),shop,'LP-'+String(order.id).slice(-8),actor.label+(actor.role==='—'?'':' ('+actor.role+')'),format(discount.cents),discount.reason||'—']), 'No recorded discounts in this period.');
 }
 
+function selectedPerformancePeriod() {
+  const mode = el('performanceDays').value;
+  const overviewDay = ownerDate.value || ownerDay(new Date());
+  el('performanceMonthFields').hidden = mode !== 'month';
+  el('performanceRangeFields').hidden = mode !== 'custom';
+  if (mode === 'month') {
+    const month = el('performanceMonth');
+    if (!month.dataset.initialised) {
+      month.value = overviewDay.slice(0, 7);
+      month.dataset.initialised = 'true';
+    }
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.value)) return null;
+    const first = new Date(month.value + '-01T12:00:00Z');
+    first.setUTCMonth(first.getUTCMonth() + 1, 0);
+    return {end: first.toISOString().slice(0, 10), count: first.getUTCDate()};
+  }
+  if (mode === 'custom') {
+    const start = el('performanceFrom');
+    const end = el('performanceTo');
+    if (!start.dataset.initialised) {
+      end.value = overviewDay;
+      start.value = overviewDay.slice(0, 7) + '-01';
+      start.dataset.initialised = 'true';
+    }
+    if (![start.value,end.value].every(day => /^\d{4}-\d{2}-\d{2}$/.test(day))) return null;
+    const count = (Date.parse(end.value + 'T12:00:00Z') - Date.parse(start.value + 'T12:00:00Z')) / 86400000 + 1;
+    return Number.isSafeInteger(count) && count > 0 ? {end:end.value,count} : null;
+  }
+  return {end:overviewDay,count:Number(mode)};
+}
 function drawShopPerformance() {
   const target = el('performanceResult');
   const stockOpen = target.querySelector('#ownerStockDetails')?.open ?? false;
   target.replaceChildren();
-  const selected = getShopPerformance(ownerSnapshots,ownerShop.value,ownerDate.value,Number(el('performanceDays').value));
+  const period = selectedPerformancePeriod();
+  const selected = period && getShopPerformance(ownerSnapshots, ownerShop.value, period.end, period.count);
+  if (!period) {
+    el('printPerformance').disabled = true;
+    addOwnerLine(target, 'p', 'Choose a month or enter a valid date range with From on or before To.');
+    return;
+  }
   el('printPerformance').disabled = !selected;
   if (!selected) {addOwnerLine(target,'p','No saved shop data available for this view.');return;}
   const {current,total,previous,outstanding,shops} = selected;
@@ -790,7 +828,9 @@ function drawShopPerformance() {
   if (previous > total) addOwnerLine(target,'p','Sales are down by ' + format(previous-total) + '. Review the slower days above.');
   if (!outstanding && !low && previous <= total) addOwnerLine(target,'p','No outstanding balances, low stock or sales decline flagged in this view.');
 }
-el('performanceDays').addEventListener('change',drawShopPerformance);
+for (const id of ['performanceDays','performanceMonth','performanceFrom','performanceTo']) {
+  el(id).addEventListener('change', drawShopPerformance);
+}
 el('printPerformance').addEventListener('click', () => {
   if (ownerView.hidden || el('printPerformance').disabled) return;
   const report = el('performanceResult').cloneNode(true);
