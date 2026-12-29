@@ -76,10 +76,23 @@
   .terminal-options figure{margin:0;padding:8px;text-align:center;background:#24211b;border-radius:10px}
   .terminal-options img{aspect-ratio:1;object-fit:contain}
   .terminal-options figcaption{font-size:.9rem;padding:4px 0 8px}
-.shop-options{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.shop-options legend{margin-bottom:12px}.shop-options label{cursor:pointer}.shop-options span{display:block;margin-top:8px}.shop-options label:has(input:checked){outline:2px solid #e7bd66}#shopSetupReview{margin-top:16px}#shopSetupReview[hidden]{display:none}</style>
+.shop-options{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.shop-options legend{margin-bottom:12px}.shop-options label{cursor:pointer}.shop-options span{display:block;margin-top:8px}.shop-options label:has(input:checked){outline:2px solid #e7bd66}#shopSetupReview{margin-top:16px}#shopSetupReview[hidden]{display:none}
+    .workflow-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+    .workflow-grid article{display:flex;flex-direction:column;gap:12px}
+    .workflow-grid article h3,.workflow-grid article p{margin:0}
+    .workflow-screen{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);margin-top:auto}
+    .workflow-screen strong{color:var(--gold)}
+    .workflow-screen dl,.workflow-screen blockquote{margin:10px 0 0}
+    .workflow-screen dl div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:5px 0}
+    .workflow-screen dd{margin:0;font-weight:700;white-space:nowrap}
+    .workflow-screen blockquote{border-left:2px solid var(--gold);padding:2px 0 2px 10px}
+    .workflow-note{font-size:.88rem}
+    .workflow-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:14px}
+    @media(max-width:850px){.workflow-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body id="top">
-  <header><div class="wrap"><a class="brand" href="#top" aria-label="Laundrix home">Laund<span>rix</span></a><nav aria-label="Main navigation"><a href="#shop-setup">Request a trial</a><a href="#demo">Try the demo</a><a href="#features">Features</a><a href="#devices">Devices</a><a href="#hardware">Buy hardware</a><a href="#pricing">Pricing</a><a href="#ask">Ask Laundrix</a><a href="/staff-workspace.html?view=owner">Owner login</a><a href="/staff-workspace.html">Staff login</a></nav></div></header>
+  <header><div class="wrap"><a class="brand" href="#top" aria-label="Laundrix home">Laund<span>rix</span></a><nav aria-label="Main navigation"><a href="#shop-setup">Request a trial</a><a href="#demo">Try the demo</a><a href="#how-it-works">How it works</a><a href="#devices">Devices</a><a href="#hardware">Buy hardware</a><a href="#pricing">Pricing</a><a href="#ask">Ask Laundrix</a><a href="/staff-workspace.html?view=owner">Owner login</a><a href="/staff-workspace.html">Staff login</a></nav></div></header>
   <main class="wrap">
     <section class="hero" aria-labelledby="hero-title">
       <div><p class="tagline">Smart Laundry. Smarter Business.</p><h1 id="hero-title">Run your laundromat. Check your shop from your phone.</h1><p>Take orders, track deposits and cash up at the end of the day. With Owner View, you can check how your shop is doing even when you’re away.</p><a class="button" href="#demo">Try the demo</a> <a class="watch-link" href="#shop-setup">Request a trial</a> <a class="watch-link" href="#pricing">Compare plans</a> <a class="watch-link" href="#explainer">Watch the explainer</a></div>
@@ -90,6 +103,42 @@
   <div class="preview-cash"><span>Closing cash-up</span><strong id="demo-owner-close">Waiting for closing count</strong></div>
   <p>Today’s figures on your phone</p>
 </aside>
+    </section>
+    <section id="how-it-works" class="section workflow" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">See how Laundrix works</h2>
+      <p>Follow an order from the counter to collection, then check how your shop did from your phone.</p>
+      <div class="workflow-grid">
+        <article class="card">
+          <h3>Tell customers when laundry is ready</h3>
+          <div class="workflow-screen">
+            <strong>Review customer message</strong>
+            <blockquote>Hi Sam, your laundry is ready for collection. Order LP-1042.</blockquote>
+          </div>
+          <p>Track each order and review the WhatsApp message before sending it. For eligible orders, the message includes your storage fee policy.</p>
+        </article>
+        <article class="card">
+          <h3>Let customers pay ahead</h3>
+          <div class="workflow-screen">
+            <strong>Customer credit</strong>
+            <dl><div><dt>Prepaid top-up</dt><dd>R600</dd></div><div><dt>Used on this order</dt><dd>R150</dd></div><div><dt>Available credit</dt><dd>R450</dd></div></dl>
+          </div>
+          <p>Apply prepaid credit at checkout and carry any unused balance forward. Turn on digital loyalty cards and choose a 5- or 10-visit reward target.</p>
+        </article>
+        <article class="card">
+          <h3>Check your shop from anywhere</h3>
+          <div class="workflow-screen">
+            <strong>Owner View · Today</strong>
+            <dl><div><dt>Payments received</dt><dd>R2,100</dd></div><div><dt>Ready for collection</dt><dd>5 orders</dd></div><div><dt>Closing cash-up</dt><dd>Balanced</dd></div></dl>
+          </div>
+          <p>Review payments and cash-up, set the daily storage rate, and draft customer terms for your shop.</p>
+        </article>
+      </div>
+      <p class="workflow-note">Screens show sample information.</p>
+      <div class="workflow-actions">
+        <a class="button" href="mailto:sales@laundrix.co.za?subject=Laundrix%20demo%20request">Book a demo</a>
+        <a href="#demo">Try the counter demo</a>
+        <a href="/staff-pin-demo.html">Preview six-digit PIN sign-in</a>
+      </div>
     </section>
     <section id="shop-setup" class="section" aria-labelledby="shop-setup-title">
       <h2 id="shop-setup-title">What does this shop sell?</h2>
