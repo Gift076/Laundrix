@@ -54,6 +54,15 @@
   .customer-settings-grid{grid-template-columns:minmax(0,1fr)}
   #customerSettingsFields>button{width:100%}
 }
+
+.customer-terms{display:block;margin-top:16px}
+.customer-terms summary{cursor:pointer;color:#f2cb83;font-weight:700}
+.customer-terms[open] summary{margin-bottom:12px}
+.customer-terms textarea{display:block;width:100%;box-sizing:border-box;margin:8px 0;resize:vertical;min-height:144px;padding:12px;border:1px solid var(--settings-border);border-radius:9px;background:#15120e;color:inherit;font:inherit;line-height:1.5}
+#ownerCustomerSettings .customer-terms label{margin-top:14px}
+.customer-terms-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.customer-terms-actions button{min-height:44px}
+#customerTermsStatus:not(:empty){margin-top:8px;color:#f2cb83}
 </style>
 
 
@@ -148,6 +157,19 @@
         </section>
       </div>
       <button type="submit">Save customer settings</button>
+      <details class="customer-settings-card customer-terms">
+        <summary>Customer terms and conditions</summary>
+        <p>Start with suggested wording based on the settings above, or write your own. Review it before sharing with customers.</p>
+        <label for="customerTermsDraft">Shop terms draft</label>
+        <textarea id="customerTermsDraft" rows="9" maxlength="6000" aria-describedby="customerTermsHelp"></textarea>
+        <p id="customerTermsHelp">Drafts are saved in this browser for the selected shop. Copy your wording to use on a sign, receipt or message.</p>
+        <div class="customer-terms-actions">
+          <button type="button" id="customerTermsTemplate">Use suggested wording</button>
+          <button type="button" id="customerTermsSave">Save draft</button>
+          <button type="button" id="customerTermsCopy">Copy terms</button>
+        </div>
+        <p id="customerTermsStatus" role="status"></p>
+      </details>
     </fieldset>
     <p id="customerSettingsStatus" role="status"></p>
   </form>
@@ -587,9 +609,68 @@ const settingsShop = el('customerSettingsShop');
 const settingsFields = el('customerSettingsFields');
 const settingsStatus = el('customerSettingsStatus');
 let settingsRequest = 0;
+const termsDraft = el('customerTermsDraft');
+const termsStatus = el('customerTermsStatus');
+function customerTermsKey() {
+  return 'laundrix:customer-terms:' + signedInUserId + ':' + settingsShop.value;
+}
+function loadCustomerTermsDraft() {
+  termsStatus.textContent = '';
+  termsDraft.value = '';
+  try { termsDraft.value = localStorage.getItem(customerTermsKey()) || ''; } catch {}
+}
+function suggestedCustomerTerms() {
+  const rate = el('customerStorageRate').valueAsNumber;
+  const visits = el('customerLoyaltyVisits').value;
+  const terms = [];
+  if (rate > 0) {
+    terms.push('Storage fee\nPlease collect your laundry within three trading days. The count starts on the next day we open after we send your ready notice. If we told you about the fee at drop-off, storage costs ' + ownerCurrency.format(rate) + ' per trading day from day four until collection or delivery. Closed days do not count.');
+  }
+  if (el('customerLoyaltyEnabled').checked) {
+    terms.push('Loyalty card\nA qualifying drop-off must include at least three loads and be paid in full. Starting with your third qualifying visit, you can earn one stamp per qualifying drop-off. Collect ' + visits + ' stamps for one free standard Wash & Dry load on a future visit. Stamps reset after more than two months without a drop-off.');
+  }
+  return terms.join('\n\n');
+}
+el('customerTermsTemplate').addEventListener('click', () => {
+  const suggested = suggestedCustomerTerms();
+  if (!suggested) {
+    termsStatus.textContent = 'Enter a storage rate or enable loyalty to generate a suggestion.';
+    return;
+  }
+  if (termsDraft.value.trim() && !confirm('Replace the text in the editor with the suggested wording?')) return;
+  termsDraft.value = suggested;
+  termsStatus.textContent = 'Review and edit the suggested wording, then save or copy it.';
+  termsDraft.focus();
+});
+el('customerTermsSave').addEventListener('click', () => {
+  try {
+    localStorage.setItem(customerTermsKey(), termsDraft.value);
+    termsStatus.textContent = 'Draft saved in this browser.';
+  } catch {
+    termsStatus.textContent = 'Could not save in this browser. Copy your wording to keep it.';
+  }
+});
+el('customerTermsCopy').addEventListener('click', async () => {
+  if (!termsDraft.value.trim()) {
+    termsStatus.textContent = 'Add some wording to copy.';
+    return;
+  }
+  const key = customerTermsKey();
+  try {
+    await navigator.clipboard.writeText(termsDraft.value);
+    if (key === customerTermsKey()) termsStatus.textContent = 'Terms copied.';
+  } catch {
+    if (key !== customerTermsKey()) return;
+    termsDraft.focus();
+    termsDraft.select();
+    termsStatus.textContent = 'Text selected. Use your device’s Copy command.';
+  }
+});
+
 async function loadShopCustomerSettings() {
   const request = ++settingsRequest;
   settingsFields.disabled = true;
+  loadCustomerTermsDraft();
   const shop = ownerShops.find(branch=>branch.id === settingsShop.value);
   if (!shop || locked || ownerView.hidden) return;
   settingsStatus.textContent = 'Loading settings…';
