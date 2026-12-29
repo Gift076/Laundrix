@@ -24,6 +24,36 @@
 [hidden]{display:none!important}#recoveryRequest{margin:0}
 #ownerEmployees{margin:22px 0;padding:16px;background:#211c15;border-radius:12px}#ownerEmployees summary{cursor:pointer;font-weight:700}#employeeList{padding:0;list-style:none}#employeeList li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 0;overflow-wrap:anywhere}
 #ownerInstall{max-width:440px;margin:16px auto;padding:0 16px}#ownerInstall summary{cursor:pointer}#ownerInstall p,#ownerInstall li{line-height:1.5}#ownerInstall li+li{margin-top:6px}#ownerInstall h2{font-size:1.1rem}
+
+#ownerCustomerSettings{--settings-muted:#d4be9b;--settings-border:#634e32}
+.customer-settings-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.customer-settings-header h2{margin:0;font-size:1.45rem}
+#ownerCustomerSettings .customer-settings-header label{margin:0;flex-wrap:wrap}
+#customerSettingsShop{max-width:100%;min-height:44px}
+#customerSettingsForm{display:block;max-width:none;margin:0;padding:0;background:none;border:0}
+#customerSettingsFields{min-width:0;margin:0;padding:0;border:0}
+.customer-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.customer-settings-card{display:flex;min-width:0;flex-direction:column;gap:10px;padding:clamp(16px,3vw,24px);border:1px solid var(--settings-border);border-radius:16px;background:#211c15}
+.customer-settings-card h3{margin:0;color:#f2cb83;font-size:1.2rem}
+.customer-settings-card p{margin:0;color:var(--settings-muted);line-height:1.5}
+#ownerCustomerSettings .customer-settings-card label{margin:0;font-size:.95rem;font-weight:650}
+.customer-settings-card h3+p{flex:1;margin-bottom:4px}
+.customer-storage-input{display:flex;align-items:center;min-width:0;border:1px solid var(--settings-border);border-radius:9px;background:#15120e;overflow:hidden}
+.customer-storage-input span{padding:0 14px;color:#f2cb83;border-right:1px solid var(--settings-border)}
+#customerStorageRate{flex:1;min-width:0;width:100%;border:0;background:transparent;border-radius:0}
+#customerStorageRate,#customerLoyaltyVisits{box-sizing:border-box;min-height:44px}
+#customerLoyaltyVisits{width:100%}
+#ownerCustomerSettings .customer-loyalty-toggle{min-height:44px;padding:0 10px;border-radius:9px;background:#2d251a}
+#customerLoyaltyEnabled{accent-color:#e8bd65;width:20px;height:20px}
+#customerSettingsFields>button{margin-top:16px;min-height:44px}
+#customerSettingsStatus{margin:10px 0 0;color:#f2cb83}
+#customerSettingsStatus:empty{margin:0}
+#ownerCustomerSettings :focus-visible{outline:2px solid #f2cb83;outline-offset:2px}
+#customerSettingsFields :disabled{opacity:.65;cursor:not-allowed}
+@media(max-width:620px){
+  .customer-settings-grid{grid-template-columns:minmax(0,1fr)}
+  #customerSettingsFields>button{width:100%}
+}
 </style>
 
 
@@ -91,20 +121,36 @@
 <button type="button" data-owner-section="settings" aria-pressed="false">Settings</button>
 <button type="button" data-owner-section="account" aria-pressed="false">Account</button>
 </nav>
-<section data-owner-panel="settings" hidden>
-<h2>Customer settings</h2>
-<label>Shop <select id="customerSettingsShop"></select></label>
-<form id="customerSettingsForm">
-<fieldset id="customerSettingsFields" disabled>
-<legend>Storage fee and loyalty card</legend>
-<label>Daily storage fee (R) <input id="customerStorageRate" type="number" min="0" max="9999.99" step="0.01" required></label>
-<p>Use R0 to turn off the fee for new orders. Orders keep the rate recorded at drop-off.</p>
-<label><input id="customerLoyaltyEnabled" type="checkbox"> Enable loyalty card</label>
-<label>Visits to earn a reward <select id="customerLoyaltyVisits"><option value="5">5 visits</option><option value="10">10 visits</option></select></label>
-<button type="submit">Save customer settings</button>
-</fieldset>
-<p id="customerSettingsStatus" role="status"></p>
-</form>
+<section id="ownerCustomerSettings" data-owner-panel="settings" aria-labelledby="customerSettingsHeading" hidden>
+  <div class="customer-settings-header">
+    <h2 id="customerSettingsHeading">Customer settings</h2>
+    <label for="customerSettingsShop">Shop <select id="customerSettingsShop"></select></label>
+  </div>
+  <form id="customerSettingsForm">
+    <fieldset id="customerSettingsFields" aria-labelledby="customerSettingsHeading" disabled>
+      <div class="customer-settings-grid">
+        <section class="customer-settings-card" aria-labelledby="customerStorageHeading">
+          <h3 id="customerStorageHeading">Storage fee</h3>
+          <p>Customers get three free trading days after the ready notice. The daily fee starts on day four.</p>
+          <label for="customerStorageRate">Daily rate</label>
+          <div class="customer-storage-input">
+            <span aria-hidden="true">R</span>
+            <input id="customerStorageRate" type="number" min="0" max="9999.99" step="0.01" required aria-label="Daily rate in rand" aria-describedby="customerStorageHelp">
+          </div>
+          <p id="customerStorageHelp">Enter R0 to turn off the fee for new orders. Existing orders keep the rate quoted at drop-off.</p>
+        </section>
+        <section class="customer-settings-card" aria-labelledby="customerLoyaltyHeading">
+          <h3 id="customerLoyaltyHeading">Loyalty card</h3>
+          <p>Customers earn stamps on qualifying orders toward a free standard Wash &amp; Dry load.</p>
+          <label class="customer-loyalty-toggle"><input id="customerLoyaltyEnabled" type="checkbox" role="switch"> Enable loyalty card</label>
+          <label for="customerLoyaltyVisits">Visits to earn a reward</label>
+          <select id="customerLoyaltyVisits"><option value="5">5 visits</option><option value="10">10 visits</option></select>
+        </section>
+      </div>
+      <button type="submit">Save customer settings</button>
+    </fieldset>
+    <p id="customerSettingsStatus" role="status"></p>
+  </form>
 </section><div id="ownerReporting"><div data-owner-panel="overview"><label>Shop <select id="ownerShop"></select></label>
 <label>Business date <input id="ownerDate" type="date"></label>
 <button id="ownerRefresh" type="button">Refresh</button>
