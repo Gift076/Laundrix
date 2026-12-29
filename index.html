@@ -96,6 +96,14 @@
     .plan-sign-in{margin-top:12px}
     .plan-sign-in::after{content:"";position:absolute;inset:0;border-radius:inherit}
     .plan:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+    
+    #planDetails{color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:clamp(16px,4vw,28px);width:min(620px,calc(100% - 24px));max-height:calc(100% - 32px);overflow:auto}
+    #planDetails::backdrop{background:rgb(0 0 0 / .72)}
+    .plan-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .plan-dialog-header h2{margin:0}
+    .plan-dialog-header button{cursor:pointer}
+    .plan-dialog-price{font-weight:750;color:var(--gold);margin-bottom:4px}
+    #planDetails li{margin-bottom:6px}
     </style>
 </head>
 <body id="top">
@@ -254,9 +262,30 @@
       <h2 id="pricing-title">Laundrix plans</h2>
       <p class="pricing-intro">Unlimited laundry orders on every plan. A 15-day free trial is planned when public sign-ups open.</p>
       <p><a href="#plan-comparison">Jump to the plan comparison</a></p>
-      <div class="plans"><article class="card plan"><img class="plan-photo" src="/plan-starter.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="A neighbourhood laundromat storefront"><h3>Starter</h3><p class="plan-price"><strong>R249</strong> <span>/ month</span></p><p class="plan-capacity">1 branch · 2 staff accounts</p><ul><li>Laundry orders and customer history</li><li>Deposits, balances and combined invoices</li><li>Individual WhatsApp laundry-ready notices</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=starter" aria-label="Sign in to Owner View for the Starter plan">Sign in to continue</a></article><article class="card plan plan-featured"><img class="plan-photo" src="/plan-business.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="Folded towels and washing machines inside a laundromat"><h3>Business</h3><p class="plan-price"><strong>R449</strong> <span>/ month</span></p><p class="plan-capacity">1 branch · 5 staff accounts</p><ul><li>Everything in Starter</li><li>Point of sale, stock and supply deductions</li><li>Daily, weekly, monthly and custom reports</li><li>Marketing & Broadcasts for one branch†</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=business" aria-label="Sign in to Owner View for the Business plan">Sign in to continue</a></article><article class="card plan"><img class="plan-photo" src="/plan-growth.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="Two laundromat storefronts"><h3>Growth</h3><p class="plan-price"><strong>R799</strong> <span>/ month</span></p><p class="plan-capacity">Up to 2 branches · 10 staff accounts</p><ul><li>Everything in Business</li><li>Combined owner dashboard and branch comparisons†</li><li>Broadcast to one or both branches†</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=growth" aria-label="Sign in to Owner View for the Growth plan">Sign in to continue</a></article><article class="card plan"><img class="plan-photo" src="/plan-multi-branch.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="Laundromat storefronts in a shopping district"><h3>Multi-Branch</h3><p class="plan-price"><strong>R1,499</strong> <span>/ month</span></p><p class="plan-capacity">3–5 branches · 25 staff accounts</p><ul><li>Everything in Growth</li><li>Branch manager access and branch-level reports†</li><li>Broadcast to selected branches, with owner approval and campaign history†</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=multi-branch" aria-label="Sign in to Owner View for the Multi-Branch plan">Sign in to continue</a></article><article class="card plan"><img class="plan-photo" src="/plan-enterprise.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="A larger laundromat in a retail centre"><h3>Enterprise</h3><p class="plan-price"><strong>R2,499</strong> <span>/ month</span></p><p class="plan-capacity">6–10 branches · 50 staff accounts</p><ul><li>Everything in Multi-Branch</li><li>Regional access, consolidated exports and priority onboarding†</li><li>Regional broadcasts, approvals and campaign reporting†</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=enterprise" aria-label="Sign in to Owner View for the Enterprise plan">Sign in to continue</a></article></div>
+      <div class="plans"><article class="card plan"><img class="plan-photo" src="/plan-starter.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="A neighbourhood laundromat storefront"><h3>Starter</h3><p class="plan-price"><strong>R249</strong> <span>/ month</span></p><p class="plan-capacity">1 branch · 2 staff accounts</p><ul><li>Laundry orders and customer history</li><li>Deposits, balances and combined invoices</li><li>Individual WhatsApp laundry-ready notices</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=starter" aria-label="View the Starter plan">View plan</a></article><article class="card plan plan-featured"><img class="plan-photo" src="/plan-business.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="Folded towels and washing machines inside a laundromat"><h3>Business</h3><p class="plan-price"><strong>R449</strong> <span>/ month</span></p><p class="plan-capacity">1 branch · 5 staff accounts</p><ul><li>Everything in Starter</li><li>Point of sale, stock and supply deductions</li><li>Daily, weekly, monthly and custom reports</li><li>Marketing & Broadcasts for one branch†</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=business" aria-label="View the Business plan">View plan</a></article><article class="card plan"><img class="plan-photo" src="/plan-growth.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="Two laundromat storefronts"><h3>Growth</h3><p class="plan-price"><strong>R799</strong> <span>/ month</span></p><p class="plan-capacity">Up to 2 branches · 10 staff accounts</p><ul><li>Everything in Business</li><li>Combined owner dashboard and branch comparisons†</li><li>Broadcast to one or both branches†</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=growth" aria-label="View the Growth plan">View plan</a></article><article class="card plan"><img class="plan-photo" src="/plan-multi-branch.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="Laundromat storefronts in a shopping district"><h3>Multi-Branch</h3><p class="plan-price"><strong>R1,499</strong> <span>/ month</span></p><p class="plan-capacity">3–5 branches · 25 staff accounts</p><ul><li>Everything in Growth</li><li>Branch manager access and branch-level reports†</li><li>Broadcast to selected branches, with owner approval and campaign history†</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=multi-branch" aria-label="View the Multi-Branch plan">View plan</a></article><article class="card plan"><img class="plan-photo" src="/plan-enterprise.webp?v=3" width="504" height="300" loading="lazy" decoding="async" alt="A larger laundromat in a retail centre"><h3>Enterprise</h3><p class="plan-price"><strong>R2,499</strong> <span>/ month</span></p><p class="plan-capacity">6–10 branches · 50 staff accounts</p><ul><li>Everything in Multi-Branch</li><li>Regional access, consolidated exports and priority onboarding†</li><li>Regional broadcasts, approvals and campaign reporting†</li></ul><a class="button plan-sign-in" href="/staff-workspace.html?view=owner&amp;plan=enterprise" aria-label="View the Enterprise plan">View plan</a></article></div>
       <div id="plan-comparison" class="comparison" tabindex="0" role="region" aria-label="Plan comparison"><table><caption>Compare plan benefits</caption><thead><tr><th scope="col">Feature</th><th scope="col">Starter</th><th scope="col">Business</th><th scope="col">Growth</th><th scope="col">Multi-Branch</th><th scope="col">Enterprise</th></tr></thead><tbody><tr><th scope="row">Branches</th><td>1</td><td>1</td><td>Up to 2</td><td>3–5</td><td>6–10</td></tr><tr><th scope="row">Staff account limit</th><td>2</td><td>5</td><td>10</td><td>25</td><td>50</td></tr><tr><th scope="row">Counter POS and stock</th><td>—</td><td>Included</td><td>Included</td><td>Included</td><td>Included</td></tr><tr><th scope="row">Business reports</th><td>—</td><td>Included</td><td>Included</td><td>Included</td><td>Included</td></tr><tr><th scope="row">Automated broadcasts</th><td>—</td><td>Planned</td><td>Planned</td><td>Planned</td><td>Planned</td></tr></tbody></table></div><p class="pricing-note">† Planned features. Marketing &amp; Broadcasts covers WhatsApp and email promotions and shop updates, including holiday hours and closure notices. Drafts and customer preferences are available in the pilot. Sending and scheduling depend on provider setup. WhatsApp campaign usage charges would be separate. Offline mode is in a separate pilot.</p>
     </section>
+    <dialog id="planDetails" aria-labelledby="planDetailsTitle">
+      <div class="plan-dialog-header">
+        <h2 id="planDetailsTitle"></h2>
+        <form method="dialog"><button class="button" type="submit" autofocus>Close</button></form>
+      </div>
+      <p id="planDetailsPrice" class="plan-dialog-price"></p>
+      <p id="planDetailsCapacity"></p>
+      <h3>Plan benefits</h3>
+      <ul id="planDetailsBenefits"></ul>
+      <p id="planDetailsPlanned" hidden>† Planned benefits. Availability will be confirmed by Sales.</p>
+      <h3>Shop setup</h3>
+      <ol>
+        <li>Confirm your shop type and selected plan.</li>
+        <li>Send your shop name and branch location to Laundrix Sales.</li>
+        <li>Sales confirms availability and helps you set up your Owner View and staff access.</li>
+      </ol>
+      <div class="workflow-actions">
+        <a id="planDetailsSetup" class="button" href="#shop-setup">Set up this plan</a>
+        <a id="planDetailsSignIn" href="/staff-workspace.html?view=owner">Owner sign-in</a>
+      </div>
+    </dialog>
     <section id="availability" class="availability" aria-labelledby="availability-title"><h2 id="availability-title">Private pilot in development</h2><p>GM Developers is preparing the first Laundrix pilot for Lukhanyo’s Laundromat. The pilot focuses on staff sign-in, customer records and laundry orders. New businesses will get a 15-day free trial when public sign-ups open.</p><p><a href="/dashboard.html">Try the business setup demo</a> with a sample name and optional logo. Your setup stays in this browser.</p></section>
     <section id="ask" class="section card ask-panel" aria-labelledby="ask-title" hidden>
       <h2 id="ask-title">Ask Laundrix</h2>
@@ -369,6 +398,45 @@
   const planField = document.getElementById('shopPlanField');
   const compare = document.getElementById('shopPlanCompare');
   const info = document.getElementById('shopPackageInfo');
+  const details = document.getElementById('planDetails');
+  const cards = [...document.querySelectorAll('.plans .plan')];
+  let selectedPlanIndex = -1;
+  cards.forEach((card,index) => {
+    const link = card.querySelector('.plan-sign-in');
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || typeof details.showModal !== 'function') return;
+      event.preventDefault();
+      selectedPlanIndex = index;
+      const name = card.querySelector('h3').textContent;
+      document.getElementById('planDetailsTitle').textContent = name + ' plan';
+      document.getElementById('planDetailsPrice').textContent = card.querySelector('.plan-price').textContent.trim();
+      document.getElementById('planDetailsCapacity').textContent = card.querySelector('.plan-capacity').textContent;
+      const benefits = new Set(['Unlimited laundry orders']);
+      for (const included of cards.slice(0,index+1)) {
+        for (const item of included.querySelectorAll('li')) {
+          const text = item.textContent.trim();
+          if (!text.startsWith('Everything in ')) benefits.add(text);
+        }
+      }
+      document.getElementById('planDetailsBenefits').replaceChildren(...[...benefits].map(text => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }));
+      document.getElementById('planDetailsPlanned').hidden = ![...benefits].some(text => text.includes('†'));
+      document.getElementById('planDetailsSignIn').href = link.href;
+      details.showModal();
+    });
+  });
+  document.getElementById('planDetailsSetup').addEventListener('click', event => {
+    if (selectedPlanIndex < 0) return;
+    event.preventDefault();
+    details.close();
+    form.querySelector('[name="shopType"][value="laundry"]').checked = true;
+    plan.selectedIndex = selectedPlanIndex;
+    form.requestSubmit();
+    document.getElementById('shop-setup').scrollIntoView({block:'start'});
+  });
   form.addEventListener('change', () => { review.hidden = true; });
   plan.addEventListener('change', () => form.requestSubmit());
   form.addEventListener('submit', event => {
