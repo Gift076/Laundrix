@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Laundrix staff PIN demo</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#11100e;color:#fff5e6}
+*{box-sizing:border-box}body{margin:0}header{padding:18px 24px;background:#211c15;color:#e8bd65;font-weight:750}
+main{max-width:480px;margin:clamp(20px,8vh,72px) auto;padding:0 16px}section,form{background:#211c15;border:1px solid #695031;border-radius:16px;padding:24px}
+h1{margin:0 0 12px;font-size:1.55rem}p{line-height:1.5}label{display:block;margin:18px 0 8px}input,button{font:inherit;border-radius:8px;min-height:46px}
+input{width:100%;padding:10px 14px;border:1px solid #a2814c;background:#15120e;color:inherit;letter-spacing:.35em}
+button{width:100%;margin-top:14px;border:0;background:#e8bd65;color:#21180b;font-weight:750;cursor:pointer}
+:focus-visible{outline:2px solid #ffe2a6;outline-offset:3px}summary{cursor:pointer;margin-top:16px}code{color:#f7d68f}
+#signInStatus{color:#ffcf87}#notice{color:#d4be9b}
+</style>
+</head>
+<body>
+<header>Laundrix Staff · Demo</header>
+<main>
+<p id="notice">Try PIN sign-in with sample data. This demo is separate from the live shop.</p>
+<form id="pinForm" aria-describedby="samplePin">
+<h1>Staff sign-in</h1>
+<p id="samplePin">Demo PIN <code>482719</code></p>
+<label for="pin">Six-digit PIN</label>
+<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>
+<button type="submit">Sign in</button>
+<p id="signInStatus" role="status"></p>
+<details><summary>Forgot PIN?</summary><p>On a real till, ask your shop owner or manager to reset your PIN. To try this demo, use the sample PIN shown above.</p></details>
+</form>
+<section id="workspace" hidden aria-labelledby="workspaceHeading">
+<h1 id="workspaceHeading" tabindex="-1">Demo staff workspace</h1>
+<p>Signed in as <strong>Demo employee</strong>.</p>
+<h2>Sample orders</h2>
+<p id="sampleStatus" role="status">No sample orders saved.</p>
+<button type="button" id="saveSample">Save a sample order</button>
+<button type="button" id="signOut">Sign out</button>
+</section>
+</main>
+<script>
+const form = document.getElementById('pinForm');
+const input = document.getElementById('pin');
+const status = document.getElementById('signInStatus');
+const workspace = document.getElementById('workspace');
+const sampleStatus = document.getElementById('sampleStatus');
+let savedOrders = 0;
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const entered = input.value;
+  input.value = '';
+  if (entered !== '482719') {
+    status.textContent = 'Incorrect demo PIN. Try the sample PIN above.';
+    input.focus();
+    return;
+  }
+  status.textContent = '';
+  form.hidden = true;
+  workspace.hidden = false;
+  document.getElementById('workspaceHeading').focus();
+});
+document.getElementById('saveSample').addEventListener('click', () => {
+  savedOrders++;
+  sampleStatus.textContent = savedOrders + (savedOrders === 1 ? ' sample order saved' : ' sample orders saved') + ' in this demo.';
+});
+document.getElementById('signOut').addEventListener('click', () => {
+  workspace.hidden = true;
+  form.hidden = false;
+  status.textContent = 'Signed out of the demo.';
+  input.focus();
+});
+</script>
+</body>
+</html>
