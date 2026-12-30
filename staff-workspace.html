@@ -30,6 +30,7 @@
 .customer-settings-header h2{margin:0;font-size:1.45rem}
 #ownerCustomerSettings .customer-settings-header label{margin:0;flex-wrap:wrap}
 #customerSettingsShop{max-width:100%;min-height:44px}
+#ownerCustomerSettings #sessionSettings{margin-bottom:14px}
 #customerSettingsForm{display:block;max-width:none;margin:0;padding:0;background:none;border:0}
 #customerSettingsFields{min-width:0;margin:0;padding:0;border:0}
 .customer-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -72,7 +73,7 @@ body:has(> #workspace:not([hidden])) > :not(#workspace){flex-shrink:0}
 </style>
 
 
-<header><strong>Laundrix Staff</strong><select id="businessSelect" aria-label="Business" hidden=""></select><button id="sessionSettings" hidden>Settings</button><button id="retry" hidden="">Retry save</button><button id="signOut" hidden="">Sign out</button></header>
+<header><strong>Laundrix Staff</strong><select id="businessSelect" aria-label="Business" hidden=""></select><button id="retry" hidden="">Retry save</button><button id="signOut" hidden="">Sign out</button></header>
 <div id="workspaceUpdate" role="status" hidden style="padding:10px 16px">
   An update is available. Finish and sync your work before updating.
   <button id="reloadWorkspace" type="button" hidden>Load update</button>
@@ -141,6 +142,7 @@ body:has(> #workspace:not([hidden])) > :not(#workspace){flex-shrink:0}
     <h2 id="customerSettingsHeading">Customer settings</h2>
     <label for="customerSettingsShop">Shop <select id="customerSettingsShop"></select></label>
   </div>
+  <button id="sessionSettings" type="button" hidden>Screen lock time</button>
   <form id="customerSettingsForm">
     <fieldset id="customerSettingsFields" aria-labelledby="customerSettingsHeading" disabled>
       <div class="customer-settings-grid">
@@ -336,11 +338,12 @@ for (const eventName of ['pointerdown','pointermove','keydown','wheel']) {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && signedInUserId && !locked && Date.now() - lastActivity >= idleSeconds * 1000) lockIfIdle();
 });
-sessionSettings.addEventListener('click', () => {
+function openScreenLockSettings() {
   if (!maySetLockTime() || locked) return;
   el('idleSeconds').value = idleSeconds;
   idleSettings.showModal();
-});
+}
+sessionSettings.addEventListener('click', openScreenLockSettings);
 el('saveIdleSeconds').addEventListener('click', () => {
   if (!maySetLockTime() || locked) return;
   const choice = Number(el('idleSeconds').value);
@@ -422,7 +425,7 @@ async function openWorkspace(business) {
   frame.hidden = false;
   login.hidden = true;
   signOut.hidden = false;
-  sessionSettings.hidden = !maySetLockTime();
+  sessionSettings.hidden = !ownerMode || !maySetLockTime();
   resetIdleTimer();
   status('');
 }
@@ -569,7 +572,7 @@ window.addEventListener('message', event => {
   }
   if (event.data.type === 'laundrix-activity') {noteActivity(); return;}
   if (locked && event.data.type !== 'laundrix-save') return;
-  if (event.data.type === 'laundrix-screen-lock') return sessionSettings.click();
+  if (event.data.type === 'laundrix-screen-lock') return openScreenLockSettings();
   if (event.data.type === 'laundrix-order-draft') {
     const key = signedInUserId + ':' + activeBusiness.id;
     const draft = event.data.draft;
@@ -1294,7 +1297,7 @@ async function openOwner(businesses,userId) {
   login.hidden=true;
   signOut.hidden=false;
   ownerView.hidden=false;
-  sessionSettings.hidden=false;
+  sessionSettings.hidden=!ownerShops.length;
   resetIdleTimer();
   status('');
   el('staffNotices').hidden = true;
@@ -1367,7 +1370,7 @@ login.addEventListener('submit', async event => {
       frame.hidden = ownerMode;
       signOut.hidden = false;
       businessSelect.hidden = ownerMode || businessSelect.options.length < 2;
-      sessionSettings.hidden = !maySetLockTime();
+      sessionSettings.hidden = !ownerMode || !maySetLockTime();
       resetIdleTimer();
       if (conflict) status('Another session changed this workspace. Your pending changes are still in this tab.');
       else if (pending) {retry.hidden = false; await flush();}
