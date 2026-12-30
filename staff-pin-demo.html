@@ -15,7 +15,7 @@ button{width:100%;margin-top:14px;border:0;background:#e8bd65;color:#21180b;font
 :focus-visible{outline:2px solid #ffe2a6;outline-offset:3px}summary{cursor:pointer;margin-top:16px}code{color:#f7d68f}
 #employeeSetup{margin-bottom:16px}#employeeSetup form{margin-top:12px}#employeeName,#employeeEmail{letter-spacing:normal}#signInStatus,#employeeStatus{color:#ffcf87}#notice{color:#d4be9b}
 </style>
-</head>
+<style>.pin-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;max-width:21rem;margin:.75rem 0}.pin-pad button{min-height:48px;width:100%;font-size:1.25rem;touch-action:manipulation}.pin-pad [data-digit="0"]{grid-column:2}</style></head>
 <body>
 <header>Laundrix Staff · Demo</header>
 <main>
@@ -24,7 +24,7 @@ button{width:100%;margin-top:14px;border:0;background:#e8bd65;color:#21180b;font
 <h1>Staff sign-in</h1>
 <p id="samplePin">Demo PIN <code>482719</code></p>
 <label for="pin">Six-digit PIN</label>
-<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>
+<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required><div class="pin-pad" role="group" aria-label="PIN keypad"><button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button><button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button><button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button><button type="button" data-digit="0">0</button><button type="button" data-delete aria-label="Delete last digit">⌫</button></div>
 <button type="submit">Sign in</button>
 <p id="signInStatus" role="status"></p>
 <details><summary>Forgot PIN?</summary><p>On a real till, ask your shop owner or manager to reset your PIN. To try this demo, use the sample PIN shown above.</p></details>
@@ -107,6 +107,18 @@ document.getElementById('signOut').addEventListener('click', () => {
   employeeSetup.hidden = false;
   status.textContent = 'Signed out of the demo.';
   input.focus();
+});
+</script>
+<script>
+document.querySelectorAll('.pin-pad').forEach(pad => {
+  const field = pad.previousElementSibling;
+  pad.addEventListener('click', event => {
+    const key = event.target.closest('button');
+    if (!key || field.disabled) return;
+    if (key.hasAttribute('data-delete')) field.value = field.value.slice(0, -1);
+    else if (field.value.length < 6) field.value += key.dataset.digit;
+    field.dispatchEvent(new Event('input', {bubbles:true}));
+  });
 });
 </script>
 </body>
