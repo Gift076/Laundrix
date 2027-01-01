@@ -86,14 +86,14 @@ body:has(> #workspace:not([hidden])) > :not(#workspace){flex-shrink:0}
 </form></dialog>
 <p id="status" role="status"></p>
 <form id="pinLogin" hidden>
-<h1>Staff sign-in</h1>
+<h1>Login</h1>
 <label>Six-digit PIN <input type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" required><div class="pin-pad" role="group" aria-label="PIN keypad"><button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button><button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button><button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button><button type="button" data-digit="0">0</button><button type="button" data-delete aria-label="Delete last digit">⌫</button></div></label>
 <button type="submit">Sign in</button>
 <details><summary>Forgot PIN?</summary><p>Ask your shop owner or manager to reset your PIN.</p></details>
 <p id="pinStatus" role="status"></p>
-<button id="pinPasswordSwitch" type="button">Sign in with account</button>
+<a id="pinDeviceSetup" href="?deviceSetup=1" hidden>Set up this device</a>
 </form>
-<form id="login"><h1>Staff sign-in</h1><label>Email<input type="email" name="email" autocomplete="username" required=""></label><label>Password<input type="password" name="password" autocomplete="current-password" required=""></label><button>Sign in</button>
+<form id="login" hidden><h1>Set up this device</h1><label>Email<input type="email" name="email" autocomplete="username" required=""></label><label>Password<input type="password" name="password" autocomplete="current-password" required=""></label><button>Sign in</button>
 <details id="staffSetup"><summary>Set up a staff login</summary>
 <label>Setup code <input name="setupCode" autocomplete="off" spellcheck="false" maxlength="32"></label>
 <p>Enter the code from your manager. If you already have a verified login, choose Sign in. Otherwise, create a password, verify your email, then return here and sign in with the code.</p>
@@ -308,12 +308,16 @@ try {
   if (savedTill?.shop && savedTill?.tillId && savedTill?.tillSecret) pinTill = savedTill;
 } catch {}
 function showSignIn() {
-  pinLogin.hidden = ownerMode || !pinTill || (locked && !pinWorkspaceActive);
-  login.hidden = !pinLogin.hidden;
-  el('pinPasswordSwitch').hidden = ownerMode || !pinTill || locked;
+  const useAccount = ownerMode || (locked ? !pinWorkspaceActive : deviceSetupMode && !pinTill);
+  pinLogin.hidden = useAccount;
+  login.hidden = !useAccount;
+  el('pinDeviceSetup').hidden = Boolean(pinTill) || locked;
+  const needsSetup = !useAccount && !pinTill;
+  pinLogin.querySelector('button[type="submit"]').disabled = needsSetup;
+  el('pinStatus').textContent = needsSetup ? 'Ask your owner or manager to set up this device once.' : '';
 }
 async function preparePinDevice(shop) {
-  if (!employeePinPilotEnabled || pinTill?.shop === shop.id) return;
+  if (!deviceSetupMode || pinTill?.shop === shop.id) return;
   if (!['owner','manager'].includes(staffRoles.get(shop.id))) return;
   try {
     const approval = await api('/functions/v1/staff-pin', {
@@ -659,6 +663,7 @@ window.addEventListener('beforeunload', event => {
   if (pending) {event.preventDefault();event.returnValue = '';}
 });
 const ownerMode = new URLSearchParams(location.search).get('view') === 'owner';
+const deviceSetupMode = new URLSearchParams(location.search).get('deviceSetup') === '1';
 const ownerView = el('ownerView');
 function showOwnerSection(section) {
   for (const panel of ownerView.querySelectorAll('[data-owner-panel]')) {
@@ -1456,7 +1461,7 @@ if(ownerMode){
   el('workspaceMode').href='staff-workspace.html';
 }
 
-el('staffSetup').hidden = ownerMode;
+el('staffSetup').hidden = true;
 el('createStaffLogin').addEventListener('click', async event => {
   if (locked || ownerMode || !login.reportValidity()) return;
   const {email,password,setupCode} = login.elements;
@@ -1472,16 +1477,12 @@ el('createStaffLogin').addEventListener('click', async event => {
     status('Could not create the login. If you already have an account, sign in with your setup code.');
   } finally { button.disabled = false; }
 });
-el('pinPasswordSwitch').addEventListener('click', () => {
-  pinLogin.hidden = true;
-  login.hidden = false;
-});
 showSignIn();
 pinLogin.addEventListener('submit', async event => {
   event.preventDefault();
   if (!pinTill || ownerMode) return;
   const input = pinLogin.querySelector('input');
-  const button = pinLogin.querySelector('button');
+  const button = pinLogin.querySelector('button[type="submit"]');
   const pinStatus = el('pinStatus');
   const pin = input.value;
   input.value = '';
@@ -1626,7 +1627,7 @@ let employeeAddPending = false;
 const employeeAddForm = el('employeeAddForm');
 const employeePinForm = el('employeePinForm');
 const employeePinStatus = el('employeePinStatus');
-const employeePinPilotEnabled = new URLSearchParams(location.search).get('pinPilot') === '1';
+const employeePinPilotEnabled = true;
 employeeShop.addEventListener('change', () => {
   employeePinForm.reset();
   employeePinStatus.textContent = '';
@@ -1929,7 +1930,7 @@ const workspaceUpdate = el('workspaceUpdate');
 const reloadWorkspace = el('reloadWorkspace');
 let checkingWorkspaceUpdate = false;
 function canReloadWorkspace() {
-  return login.hidden === false && !signedInUserId && !pending && !saving && orderDrafts.size === 0;
+  return (!login.hidden || !pinLogin.hidden) && !signedInUserId && !pending && !saving && orderDrafts.size === 0;
 }
 reloadWorkspace.addEventListener('click', () => {
   if (canReloadWorkspace()) location.reload();
