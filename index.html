@@ -104,6 +104,9 @@
     .plan-dialog-header button{cursor:pointer}
     .plan-dialog-price{font-weight:750;color:var(--gold);margin-bottom:4px}
     #planDetails li{margin-bottom:6px}
+      #suggestion-form {display:grid;gap:12px;max-width:640px}
+      #suggestion-form textarea {width:100%;min-height:125px;resize:vertical;font:inherit;color:inherit;background:var(--panel,#201a15);border:1px solid var(--border);border-radius:10px;padding:12px;box-sizing:border-box}
+      #suggestion-form button {justify-self:start}
     </style>
 </head>
 <body id="top">
@@ -316,8 +319,20 @@
         <p>For help with a payment, email <a href="mailto:info@laundrix.co.za">info@laundrix.co.za</a>.</p>
       </div>
     </section>
+    <section id="suggestions" class="section" aria-labelledby="suggestions-title">
+      <div class="wrap">
+        <h2 id="suggestions-title">Suggestion box</h2>
+        <form id="suggestion-form">
+          <label for="suggestion-message">What could we improve?</label>
+          <textarea id="suggestion-message" name="suggestion" maxlength="1000" required aria-describedby="suggestion-help"></textarea>
+          <p id="suggestion-help">This opens a draft in your email app. Please leave out passwords, staff PINs and customer details.</p>
+          <button class="button" type="submit">Open email draft</button>
+        </form>
+        <p>Or email <a href="mailto:info@laundrix.co.za?subject=Laundrix%20website%20suggestion">info@laundrix.co.za</a> directly.</p>
+      </div>
+    </section>
   </main>
-  <footer><div class="wrap"><span>© 2026 Laundrix · Developed by GM Developers</span><a href="#payment-policy">Payment policy</a><a href="#top">Back to top</a></div></footer>
+  <footer><div class="wrap"><span>© 2026 Laundrix · Developed by GM Developers</span><a href="#suggestions">Suggestion box</a><a href="#payment-policy">Payment policy</a><a href="#top">Back to top</a></div></footer>
 <script>
   const paid = document.getElementById('demo-owner-paid');
   const ready = document.getElementById('demo-owner-ready');
@@ -466,6 +481,21 @@
     title.focus();
   });
 })();
+</script>
+<script>
+  const suggestionForm = document.getElementById('suggestion-form');
+  const suggestionField = document.getElementById('suggestion-message');
+  suggestionField.addEventListener('input', () => suggestionField.setCustomValidity(''));
+  suggestionForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const message = suggestionField.value.trim();
+    if (!message) {
+      suggestionField.setCustomValidity('Enter a suggestion.');
+      suggestionField.reportValidity();
+      return;
+    }
+    location.href = 'mailto:info@laundrix.co.za?subject=Laundrix%20website%20suggestion&body=' + encodeURIComponent(message);
+  });
 </script>
 </body>
 </html>
